@@ -41,7 +41,8 @@ const phases: Phase[] = [
     clips: [
       { name: 'Music selection', row: 5, from: 13, to: 18 },
       { name: 'Motion graphics & keyframing', row: 2, from: 13, to: 19 },
-      { name: 'Visual effects', row: 3, from: 15, to: 19 },
+      { name: 'Graphic design', row: 3, from: 14, to: 19 },
+      { name: 'Visual effects', row: 4, from: 15, to: 19 },
     ],
   },
   {
@@ -57,13 +58,11 @@ const phases: Phase[] = [
 ];
 
 // Unlabelled clips that make the wide layout read as a real edit: camera
-// audio under the shoot, and a run of cuts under the effects work.
+// audio under the shoot, and a couple of cuts at the start of the edit.
 const filler = [
   { row: 5, from: 6, to: 13 },
-  { row: 4, from: 13, to: 15 },
-  { row: 4, from: 15, to: 16 },
-  { row: 4, from: 16, to: 18 },
-  { row: 4, from: 18, to: 19 },
+  { row: 4, from: 13, to: 14 },
+  { row: 4, from: 14, to: 15 },
 ];
 
 const tracks = ['V3', 'V2', 'V1', 'A1'];
@@ -114,6 +113,13 @@ const place = (c: { row: number; from: number; to: number }) =>
           <circle cx="16" cy="15" r="5.5" fill="none" stroke="currentColor" stroke-width="1.75"></circle>
         </svg>
         DaVinci Resolve
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path d="M12 3l4.5 7.5h-9zM3.5 14h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"></path>
+          <circle cx="17" cy="17.5" r="3.75" fill="none" stroke="currentColor" stroke-width="1.75"></circle>
+        </svg>
+        Canva
       </li>
     </ul>
   </div>
@@ -405,6 +411,12 @@ const place = (c: { row: number; from: number; to: number }) =>
 
     .timeline__playhead i {
       display: none;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .timeline__tools ul {
+      flex-direction: column;
     }
   }
 </style>
