@@ -89,14 +89,16 @@ import { featured } from '../data/work.ts';
     :global(.reveal) {
       opacity: 0;
       translate: 0 24px;
-      transition:
-        opacity 0.55s ease-out,
-        translate 0.55s cubic-bezier(0.2, 0.7, 0.2, 1);
     }
 
+    /* The transition belongs here only: on .reveal it would also animate
+       sections out when the script first hides them. */
     :global(.reveal.is-revealed) {
       opacity: 1;
       translate: none;
+      transition:
+        opacity 0.55s ease-out,
+        translate 0.55s cubic-bezier(0.2, 0.7, 0.2, 1);
     }
   }
 
