@@ -1,5 +1,7 @@
 ---
-const path = Astro.url.pathname;
+// Built pages have a trailing slash (`/work/`) but dev URLs may not, so
+// strip it before comparing against the hrefs below.
+const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
 const links = [
   { href: '/', label: 'Home' },
   { href: '/experience', label: 'Experience' },
