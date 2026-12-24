@@ -68,6 +68,19 @@
     let cards: HTMLElement[] = [];
     let currentIndex = -1;
     let lastTrigger: HTMLElement | null = null;
+    let inerted: HTMLElement[] = [];
+
+    // `inert` rather than a Tab keydown handler: once focus is inside the
+    // cross-origin YouTube iframe, this page never sees its key events.
+    function setPageInert(isInert: boolean) {
+      if (isInert) {
+        inerted = Array.from(document.body.children).filter(
+          (el): el is HTMLElement => el instanceof HTMLElement && el !== lightbox && !el.inert
+        );
+      }
+      inerted.forEach((el) => (el.inert = isInert));
+      if (!isInert) inerted = [];
+    }
 
     function render() {
       const card = cards[currentIndex];
@@ -107,6 +120,7 @@
       render();
       lightbox!.hidden = false;
       document.body.style.overflow = 'hidden';
+      setPageInert(true);
       closeBtn!.focus();
     }
 
@@ -114,6 +128,8 @@
       lightbox!.hidden = true;
       player!.replaceChildren();
       document.body.style.overflow = '';
+      // Must come before focus(): inert elements can't receive focus.
+      setPageInert(false);
       lastTrigger?.focus();
     }
 
@@ -121,7 +137,12 @@
       const next = currentIndex + delta;
       if (next < 0 || next >= cards.length) return;
       currentIndex = next;
+      const focused = document.activeElement;
       render();
+      // Reaching either end disables the button that was just used, which
+      // would drop focus, so hand it to the opposite one.
+      if (focused === prevBtn && prevBtn!.disabled) nextBtn!.focus();
+      if (focused === nextBtn && nextBtn!.disabled) prevBtn!.focus();
     }
 
     document.addEventListener('click', (event) => {
