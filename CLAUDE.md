@@ -49,8 +49,10 @@ Because there's only ever one `VideoLightbox` instance per page, none of this de
 
 **One-time manual step required** (not done by the workflow): in the repo's GitHub Settings → Pages, set **Source** to "GitHub Actions" (it defaults to "Deploy from a branch"). Until that's changed, the workflow will fail at the deploy step.
 
-## Known placeholders to replace
+## Social preview image
 
-- `public/og-image.svg` — a simple placeholder graphic. Works for Open Graph previews now, but some older crawlers (notably Facebook/LinkedIn) handle SVG `og:image` less reliably than PNG/JPG — consider swapping in a real screenshot or designed graphic later.
+`public/og-image.png` (1200×630) is the Open Graph / Twitter card image for every page, set as the default `ogImage` in `BaseLayout.astro`. It uses the site palette with Roboto (from the font stack), and all text sits in the central 630px square so platforms that crop to a square don't cut it off. Keep any replacement a PNG or JPG at the same size: many platforms don't render SVG previews, and the `og:image:width`/`height` tags are fixed at 1200×630. Platforms cache previews by URL, so use a new filename when changing it.
 
-`src/data/work.ts`, `src/pages/experience.astro`, and `src/pages/index.astro` are no longer placeholder — they hold real content.
+## Content status
+
+No placeholders remain: `src/data/work.ts`, `src/pages/experience.astro`, and `src/pages/index.astro` all hold real content.
