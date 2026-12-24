@@ -46,14 +46,12 @@ const [first] = shots;
         </svg>
       </button>
       <span class="monitor__title">{first.title}</span>
-      <span class="monitor__timecode" aria-hidden="true">00:00:00:00</span>
     </div>
   </div>
 </div>
 
 <script>
   const SHOT_MS = 2600;
-  const FPS = 24;
 
   function initMonitor() {
     const root = document.querySelector<HTMLElement>('.monitor');
@@ -66,7 +64,6 @@ const [first] = shots;
     const fills = Array.from(root.querySelectorAll<HTMLElement>('.monitor__scrub i'));
     const toggle = root.querySelector<HTMLButtonElement>('.monitor__toggle')!;
     const title = root.querySelector<HTMLElement>('.monitor__title')!;
-    const timecode = root.querySelector<HTMLElement>('.monitor__timecode')!;
 
     let elapsed = 0;
     let live = 0;
@@ -74,8 +71,6 @@ const [first] = shots;
     let onScreen = true;
     let frame = 0;
     let last = 0;
-
-    const pad = (n: number) => String(n).padStart(2, '0');
 
     function cutTo(index: number) {
       live = index;
@@ -97,8 +92,6 @@ const [first] = shots;
       fills.forEach((fill, i) => {
         fill.style.transform = `scaleX(${i < index ? 1 : i === index ? progress : 0})`;
       });
-      const seconds = Math.floor(elapsed / 1000);
-      timecode.textContent = `00:00:${pad(seconds)}:${pad(Math.floor(((elapsed % 1000) / 1000) * FPS))}`;
     }
 
     function tick(now: number) {
@@ -283,13 +276,6 @@ const [first] = shots;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .monitor__timecode {
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-    color: var(--color-text-muted);
-    font-variant-numeric: tabular-nums;
   }
 
   /* Full-width here, so an overhanging glow would widen the page. */
