@@ -226,7 +226,3 @@ a:hover {
 .role li {
   margin-bottom: var(--space-2);
 }
-
-.todo {
-  color: var(--color-accent);
-}
