@@ -52,7 +52,54 @@ import { featured } from '../data/work.ts';
   </section>
 </BaseLayout>
 
+<script>
+  // Fade sections in as they're reached, once each. Only what starts below
+  // the fold is hidden, and only by this script, so nothing on the first
+  // screen waits and nothing stays hidden without JS.
+  const pending = Array.from(
+    document.querySelectorAll<HTMLElement>('.section__header, .featured > *, .timeline')
+  ).filter((el) => el.getBoundingClientRect().top > innerHeight);
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries
+        .filter((entry) => entry.isIntersecting)
+        .forEach(({ target }, i) => {
+          const el = target as HTMLElement;
+          observer.unobserve(el);
+          // Items that arrive together, like a row of cards, follow in turn.
+          el.style.transitionDelay = `${Math.min(i, 3) * 90}ms`;
+          el.classList.add('is-revealed');
+        });
+    },
+    // The huge top margin counts anything already scrolled past as reached,
+    // so jumping down the page never leaves a gap behind.
+    { rootMargin: '100000px 0px -10% 0px' }
+  );
+
+  pending.forEach((el) => {
+    el.classList.add('reveal');
+    observer.observe(el);
+  });
+</script>
+
 <style>
+  /* Skipped for print and reduced motion, where everything just shows. */
+  @media screen and (prefers-reduced-motion: no-preference) {
+    :global(.reveal) {
+      opacity: 0;
+      translate: 0 24px;
+      transition:
+        opacity 0.55s ease-out,
+        translate 0.55s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+
+    :global(.reveal.is-revealed) {
+      opacity: 1;
+      translate: none;
+    }
+  }
+
   .hero {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);

@@ -29,6 +29,8 @@ Three sections, with the page's own layout styles scoped in `index.astro`:
 - **Featured work**: `VideoCard`s from the `featured` list in `work.ts`; the first gets the large `lead` layout. `reel` and `featured` deliberately don't overlap.
 - **Skills timeline** (`SkillsTimeline.astro`): skills as clips on an editing timeline, grouped into Concept / Shoot / Edit / Finish. Scroll position drives the playhead and lights clips as it passes. Below 860px it becomes a vertical list with a progress rail. Without JS or with reduced motion, all clips are simply lit. The tool icons are generic on purpose: Adobe and Blackmagic restrict use of their logos.
 
+Below the fold, section headers, featured cards and the timeline fade up once as they're reached (script and styles in `index.astro`). The hero is deliberately left out so the first screen never waits, and it's off for reduced motion, print and no JS.
+
 The page background (accent glow plus film grain) is on `body` in `global.css`, so it applies to every page.
 
 ## Tier & category system (Work page)
