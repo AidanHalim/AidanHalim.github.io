@@ -1,30 +1,9 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-
-const skillGroups = [
-  {
-    name: 'Technical',
-    skills: [
-      'Adobe Premiere Pro',
-      'DaVinci Resolve',
-      'Color grading',
-      'Sound design & effects',
-      'Motion graphics & keyframing',
-      'Visual effects',
-      'Subtitling',
-    ],
-  },
-  {
-    name: 'Creative & Production',
-    skills: [
-      'Directing',
-      'Writing & scripting',
-      'Filming & cinematography',
-      'Music selection',
-      'On-camera presenting',
-    ],
-  },
-];
+import HeroMonitor from '../components/HeroMonitor.astro';
+import SkillsTimeline from '../components/SkillsTimeline.astro';
+import VideoCard from '../components/VideoCard.astro';
+import { featured } from '../data/work.ts';
 ---
 
 <BaseLayout
@@ -32,27 +11,162 @@ const skillGroups = [
   description="Aidan Halim is a video editor who takes projects from concept to final cut — directing, writing, filming, and editing client and personal work."
 >
   <section class="hero">
-    <h1 class="hero__name">Aidan Halim</h1>
-    <p class="hero__role">Video Editor</p>
-    <p class="hero__positioning">
-      I take projects from concept to final cut, directing, writing, and filming as
-      well as editing. My work spans client projects for a Jakarta aerial-sports
-      studio and a Melbourne tech society, alongside personal creative films.
-    </p>
-    <a class="button" href="/work">View work</a>
+    <div class="hero__text">
+      <h1 class="hero__name">Aidan Halim</h1>
+      <p class="hero__role">Video Editor</p>
+      <p class="hero__positioning">
+        I take projects from concept to final cut, directing, writing, and filming as
+        well as editing. My work spans client projects for a Jakarta aerial-sports
+        studio and a Melbourne tech society, alongside personal creative films.
+      </p>
+      <a class="button" href="/work">View work</a>
+    </div>
+    <HeroMonitor />
   </section>
 
-  <section class="skills">
-    <p class="intro">From the edit suite to the director's chair.</p>
-    <div class="skills__groups">
-      {skillGroups.map((group) => (
-        <div class="skills__group">
-          <h2 class="skills__heading">{group.name}</h2>
-          <ul class="skills__list">
-            {group.skills.map((skill) => <li>{skill}</li>)}
-          </ul>
-        </div>
+  <section class="section section--band">
+    <div class="section__header">
+      <h2>Featured work</h2>
+      <a href="/work">See all work</a>
+    </div>
+    <div class="featured">
+      {featured.map((video, i) => (
+        <VideoCard
+          videoId={video.id}
+          title={video.title}
+          caption={video.caption}
+          label={video.category.name}
+          heading="h3"
+          lead={i === 0}
+          hd
+        />
       ))}
     </div>
   </section>
+
+  <section class="section section--last">
+    <div class="section__header">
+      <h2>From the edit suite to the director's chair</h2>
+    </div>
+    <SkillsTimeline />
+  </section>
 </BaseLayout>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--space-12);
+    align-items: center;
+    padding: var(--space-12) 0 calc(var(--space-16) + var(--space-4));
+  }
+
+  /* Keeps the text above the monitor's glow. */
+  .hero__text {
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero__name {
+    font-size: clamp(2.75rem, 6vw, 4.5rem);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    margin: 0;
+  }
+
+  .hero__role {
+    color: var(--color-accent);
+    font-size: 1.35rem;
+    font-weight: 600;
+    margin: var(--space-3) 0 var(--space-6);
+  }
+
+  .hero__positioning {
+    color: var(--color-text-muted);
+    font-size: 1.05rem;
+    margin: 0 0 var(--space-8);
+  }
+
+  .button {
+    display: inline-block;
+    border-radius: var(--radius);
+    padding: var(--space-3) var(--space-6);
+    background: var(--color-accent);
+    color: var(--color-accent-contrast);
+    font-weight: 600;
+    transition: background-color 0.15s ease;
+  }
+
+  .button:hover {
+    background: #8cebd6;
+    text-decoration: none;
+  }
+
+  .button:focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: 3px;
+  }
+
+  .section {
+    padding: var(--space-16) 0;
+  }
+
+  .section--last {
+    padding-bottom: var(--space-8);
+  }
+
+  /* Full-width shade and hairlines behind a section that stays in the
+     centred column. clip-path trims the shadow without causing scrollbars. */
+  .section--band {
+    --band: rgba(255, 255, 255, 0.025);
+    background: var(--band);
+    box-shadow: 0 0 0 100vmax var(--band);
+    clip-path: inset(0 -100vmax);
+  }
+
+  .section__header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-6);
+    margin-bottom: var(--space-8);
+  }
+
+  .section__header h2 {
+    margin: 0;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    letter-spacing: -0.02em;
+  }
+
+  .featured {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-12) var(--space-6);
+  }
+
+  .featured > :global(:first-child) {
+    grid-column: 1 / -1;
+  }
+
+  @media (max-width: 860px) {
+    .hero {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-8);
+      padding: var(--space-6) 0 var(--space-12);
+    }
+
+    .section {
+      padding: var(--space-12) 0;
+    }
+
+    .section--last {
+      padding-bottom: 0;
+    }
+
+    .featured {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-8);
+    }
+  }
+</style>

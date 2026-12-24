@@ -44,6 +44,29 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Page background: a soft accent glow at the top, with film grain over it.
+   The grain also hides banding in the gradient. */
+body::before,
+body::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 56rem;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(48rem 34rem at 85% -4rem, rgba(94, 224, 196, 0.13), transparent 70%),
+    radial-gradient(40rem 30rem at 0% 22rem, rgba(94, 224, 196, 0.05), transparent 70%);
+}
+
+body::after {
+  position: fixed;
+  inset: 0;
+  height: auto;
+  opacity: 0.045;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
 main {
   max-width: var(--max-width);
   margin: 0 auto;
@@ -74,85 +97,6 @@ a:hover {
   color: var(--color-text-muted);
   max-width: 40rem;
   font-size: 1.05rem;
-}
-
-.hero {
-  padding: var(--space-16) 0 var(--space-12);
-}
-
-.hero__name {
-  font-size: clamp(2.5rem, 6vw, 4rem);
-  letter-spacing: -0.02em;
-  margin: 0;
-}
-
-.hero__role {
-  color: var(--color-accent);
-  font-size: 1.25rem;
-  font-weight: 600;
-  margin: var(--space-2) 0 var(--space-6);
-}
-
-.hero__positioning {
-  color: var(--color-text-muted);
-  max-width: 40rem;
-  font-size: 1.05rem;
-  margin: 0 0 var(--space-8);
-}
-
-.button {
-  display: inline-block;
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius);
-  padding: var(--space-3) var(--space-6);
-  color: var(--color-accent);
-  font-weight: 600;
-}
-
-.button:hover {
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-  text-decoration: none;
-}
-
-.skills {
-  border-top: 1px solid var(--color-border);
-  padding: var(--space-12) 0;
-}
-
-.skills__groups {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-8) var(--space-12);
-  margin-top: var(--space-6);
-}
-
-.skills__heading {
-  font-size: 0.85rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-  margin: 0 0 var(--space-4);
-}
-
-.skills__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.skills__list li {
-  font-size: 1.05rem;
-}
-
-@media (max-width: 640px) {
-  .skills__groups {
-    grid-template-columns: 1fr;
-  }
 }
 
 .video-grid {

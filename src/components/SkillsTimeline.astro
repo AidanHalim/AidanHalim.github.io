@@ -1,0 +1,410 @@
+---
+interface Clip {
+  name: string;
+  /** Track: rows 2-4 are V3-V1, row 5 is A1. Row 1 is the ruler. */
+  row: 2 | 3 | 4 | 5;
+  /** Start / end lines on the 24-column timeline. */
+  from: number;
+  to: number;
+}
+
+interface Phase {
+  name: string;
+  from: number;
+  to: number;
+  clips: Clip[];
+}
+
+// In project order. The grouping is what small screens and screen readers
+// get; `row`, `from` and `to` only place the clip on the wide layout.
+const phases: Phase[] = [
+  {
+    name: 'Concept',
+    from: 1,
+    to: 6,
+    clips: [{ name: 'Writing & scripting', row: 4, from: 1, to: 6 }],
+  },
+  {
+    name: 'Shoot',
+    from: 6,
+    to: 13,
+    clips: [
+      { name: 'Directing', row: 2, from: 6, to: 10 },
+      { name: 'Filming & cinematography', row: 4, from: 6, to: 13 },
+      { name: 'On-camera presenting', row: 3, from: 8, to: 13 },
+    ],
+  },
+  {
+    name: 'Edit',
+    from: 13,
+    to: 19,
+    clips: [
+      { name: 'Music selection', row: 5, from: 13, to: 18 },
+      { name: 'Motion graphics & keyframing', row: 2, from: 13, to: 19 },
+      { name: 'Visual effects', row: 3, from: 15, to: 19 },
+    ],
+  },
+  {
+    name: 'Finish',
+    from: 19,
+    to: 25,
+    clips: [
+      { name: 'Color grading', row: 4, from: 19, to: 25 },
+      { name: 'Subtitling', row: 3, from: 20, to: 24 },
+      { name: 'Sound design & effects', row: 5, from: 18, to: 25 },
+    ],
+  },
+];
+
+// Unlabelled clips that make the wide layout read as a real edit: camera
+// audio under the shoot, and a run of cuts under the effects work.
+const filler = [
+  { row: 5, from: 6, to: 13 },
+  { row: 4, from: 13, to: 15 },
+  { row: 4, from: 15, to: 16 },
+  { row: 4, from: 16, to: 18 },
+  { row: 4, from: 18, to: 19 },
+];
+
+const tracks = ['V3', 'V2', 'V1', 'A1'];
+const place = (c: { row: number; from: number; to: number }) =>
+  `--row: ${c.row}; --from: ${c.from}; --to: ${c.to}`;
+---
+
+<div class="timeline">
+  <div class="timeline__grid">
+    <span class="timeline__timecode" aria-hidden="true">00:00:00</span>
+    {tracks.map((track, i) => (
+      <span class:list={['timeline__track', { 'timeline__track--audio': track === 'A1' }]} style={`--row: ${i + 2}`} aria-hidden="true">{track}</span>
+    ))}
+
+    <ol class="timeline__phases" role="list">
+      {phases.map((phase) => (
+        <li class="phase">
+          <h3 class="phase__name" style={`--from: ${phase.from}; --to: ${phase.to}`}>{phase.name}</h3>
+          <ul role="list">
+            {phase.clips.map((clip) => (
+              <li class:list={['clip', { 'clip--audio': clip.row === 5 }]} style={place(clip)}>{clip.name}</li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ol>
+
+    {filler.map((clip) => (
+      <span class:list={['clip', 'clip--filler', { 'clip--audio': clip.row === 5 }]} style={place(clip)} aria-hidden="true"></span>
+    ))}
+
+    <div class="timeline__playhead" aria-hidden="true"><i></i></div>
+  </div>
+
+  <div class="timeline__tools">
+    <h3>Tools</h3>
+    <ul role="list">
+      <li>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path d="M3 7h7v10H3zM14 7h7v10h-7zM12 3v18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+        Adobe Premiere Pro
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <circle cx="12" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.75"></circle>
+          <circle cx="8" cy="15" r="5.5" fill="none" stroke="currentColor" stroke-width="1.75"></circle>
+          <circle cx="16" cy="15" r="5.5" fill="none" stroke="currentColor" stroke-width="1.75"></circle>
+        </svg>
+        DaVinci Resolve
+      </li>
+    </ul>
+  </div>
+</div>
+
+<script>
+  // Scroll position drives the playhead, and clips light up as it reaches
+  // them. Without this script, or with reduced motion, every clip stays lit.
+  function initTimeline() {
+    const root = document.querySelector<HTMLElement>('.timeline');
+    if (!root || root.dataset.wired === 'true') return;
+    root.dataset.wired = 'true';
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const grid = root.querySelector<HTMLElement>('.timeline__grid')!;
+    const timecode = root.querySelector<HTMLElement>('.timeline__timecode')!;
+    const playhead = root.querySelector<HTMLElement>('.timeline__playhead')!;
+    const clips = Array.from(root.querySelectorAll<HTMLElement>('.clip'));
+    const wide = matchMedia('(min-width: 861px)');
+    let queued = false;
+
+    function update() {
+      queued = false;
+      const box = grid.getBoundingClientRect();
+      const view = innerHeight;
+      const top = box.top + scrollY;
+      const maxScroll = document.documentElement.scrollHeight - view;
+
+      // Wide: sweep left to right while the panel rises through the screen.
+      // Narrow: run down the list, level with a point 65% down the screen.
+      const start = Math.max(0, top - view * (wide.matches ? 0.8 : 0.65));
+      const end = Math.min(maxScroll, wide.matches ? top - view * 0.25 : top + box.height - view * 0.65);
+      const progress = Math.min(1, Math.max(0, (scrollY - start) / Math.max(1, end - start)));
+
+      grid.style.setProperty('--progress', String(progress));
+      const seconds = Math.round(progress * 90);
+      timecode.textContent = `00:0${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+      const head = playhead.getBoundingClientRect();
+      clips.forEach((clip) => {
+        const c = clip.getBoundingClientRect();
+        const reached = wide.matches
+          ? c.left <= head.left + 1
+          : c.top + c.height / 2 <= box.top + box.height * progress;
+        clip.classList.toggle('is-ahead', !reached && progress < 1);
+      });
+    }
+
+    function queue() {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(update);
+    }
+
+    root.classList.add('is-scrubbing');
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue);
+    update();
+  }
+
+  initTimeline();
+  document.addEventListener('astro:page-load', initTimeline);
+</script>
+
+<style>
+  .timeline {
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-surface);
+    overflow: hidden;
+  }
+
+  .timeline ol,
+  .timeline ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .timeline__grid {
+    --progress: 1;
+    --label: 5.25rem;
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--label) repeat(24, minmax(0, 1fr));
+    grid-template-rows: 2.75rem repeat(4, 3.5rem);
+    overflow: clip;
+  }
+
+  .timeline__phases,
+  .phase,
+  .phase ul {
+    display: contents;
+  }
+
+  .timeline__timecode,
+  .timeline__track {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    padding-left: var(--space-3);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+  }
+
+  .timeline__timecode {
+    grid-row: 1;
+    color: var(--color-accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .timeline__track {
+    grid-row: var(--row);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .timeline__track--audio {
+    background: rgba(0, 0, 0, 0.22);
+  }
+
+  .phase__name {
+    grid-row: 1;
+    grid-column: calc(var(--from) + 1) / calc(var(--to) + 1);
+    display: flex;
+    align-items: center;
+    margin: 0;
+    padding-left: var(--space-3);
+    border-left: 1px solid var(--color-border);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .clip {
+    grid-row: var(--row);
+    grid-column: calc(var(--from) + 1) / calc(var(--to) + 1);
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin: 5px 1px;
+    padding: 0 var(--space-3);
+    border: 1px solid rgba(94, 224, 196, 0.38);
+    border-radius: 5px;
+    background: #1d3a37;
+    font-size: 0.85rem;
+    line-height: 1.2;
+    color: var(--color-text);
+    transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+  }
+
+  /* Waveform */
+  .clip--audio::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 45%;
+    background: var(--color-accent);
+    opacity: 0.3;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 20' preserveAspectRatio='none'%3E%3Cpath d='M1 20v-6M4 20v-11M7 20v-16M10 20v-8M13 20v-13M16 20v-5M19 20v-9M22 20v-17M25 20v-12M28 20v-7M31 20v-14M34 20v-19M37 20v-10M40 20v-6M43 20v-12M46 20v-4M49 20v-9M52 20v-15M55 20v-18M58 20v-8M61 20v-11M64 20v-6M67 20v-13M70 20v-16M73 20v-9M76 20v-5M79 20v-12M82 20v-17M85 20v-10M88 20v-7M91 20v-14M94 20v-8' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") 0 100% / 96px 100% repeat-x;
+  }
+
+  .clip--filler {
+    background: #182a29;
+    border-color: rgba(94, 224, 196, 0.2);
+  }
+
+  .is-scrubbing .clip.is-ahead {
+    background: #1e2125;
+    border-color: #32353a;
+    color: var(--color-text-muted);
+  }
+
+  .is-ahead.clip--audio::after {
+    background: var(--color-text-muted);
+  }
+
+  .timeline__playhead {
+    display: none;
+    position: absolute;
+    /* 7px keeps the whole marker visible at the end. */
+    inset: 0 7px 0 var(--label);
+    transform: translateX(calc(var(--progress) * 100%));
+    pointer-events: none;
+  }
+
+  .is-scrubbing .timeline__playhead {
+    display: block;
+  }
+
+  .timeline__playhead i {
+    position: absolute;
+    inset: 0 auto 0 -1px;
+    width: 2px;
+    background: var(--color-accent);
+  }
+
+  .timeline__playhead i::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 13px;
+    height: 15px;
+    transform: translateX(-50%);
+    background: var(--color-accent);
+    clip-path: polygon(0 0, 100% 0, 100% 55%, 50% 100%, 0 55%);
+  }
+
+  .timeline__tools {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-8);
+    padding: var(--space-4) var(--space-3);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .timeline__tools h3 {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+  }
+
+  .timeline__tools ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-8);
+  }
+
+  .timeline__tools li {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .timeline__tools svg {
+    color: var(--color-accent);
+  }
+
+  /* Narrow: the same phases as a vertical list, with a progress rail. */
+  @media (max-width: 860px) {
+    .timeline__grid {
+      display: block;
+      padding: var(--space-6) var(--space-4) var(--space-6) var(--space-8);
+    }
+
+    .timeline__timecode,
+    .timeline__track,
+    .clip--filler {
+      display: none;
+    }
+
+    .timeline__phases {
+      display: grid;
+      gap: var(--space-6);
+    }
+
+    .phase {
+      display: block;
+    }
+
+    .phase ul {
+      display: grid;
+      gap: var(--space-2);
+    }
+
+    .phase__name {
+      margin-bottom: var(--space-3);
+      padding: 0;
+      border: none;
+      font-size: 1rem;
+    }
+
+    .clip {
+      grid-area: auto;
+      min-height: 2.75rem;
+      margin: 0;
+      font-size: 0.95rem;
+    }
+
+    .timeline__playhead {
+      inset: 0 auto 0 var(--space-4);
+      width: 2px;
+      background: var(--color-accent);
+      transform: scaleY(var(--progress));
+      transform-origin: top;
+    }
+
+    .timeline__playhead i {
+      display: none;
+    }
+  }
+</style>

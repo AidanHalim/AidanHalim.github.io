@@ -160,3 +160,41 @@ export const tiers: Tier[] = [
     ],
   },
 ];
+
+const videoIndex = new Map(
+  tiers.flatMap((tier) =>
+    tier.categories.flatMap((category) =>
+      category.videos.map((video) => [video.id, { ...video, category }] as const)
+    )
+  )
+);
+
+// Throws on an unknown id so a typo fails the build instead of leaving a gap.
+function pick(ids: string[]) {
+  return ids.map((id) => {
+    const video = videoIndex.get(id);
+    if (!video) throw new Error(`No video with id "${id}" in work.ts`);
+    return video;
+  });
+}
+
+// Homepage picks. Both lists load YouTube's 1280x720 `maxresdefault` still,
+// which a few older uploads don't have, so check it exists before adding one.
+
+// "Featured work": the first is shown large.
+export const featured = pick([
+  'jutu-60LGEE', // Welcome to CISSA
+  'YvxLGyyryAY', // SKYFALL
+  'skf5tVMvmlc', // Codebrew 2025
+  'NeYMtW2uogI', // Veritas Ltd. Orientation Tape
+]);
+
+// Stills the hero monitor cuts between. Kept different from `featured` so the
+// same frames don't appear twice in a row.
+export const reel = pick([
+  'OCtXXwbO5vM', // Aerial Performance at the Ritz Carlton
+  'guW2GEs23d8', // Design Blitz 2026
+  '0idQhppoLz0', // PowerSwing Showcase 2025
+  'yc52Y1ZOfBA', // EOX: City of Stars
+  '6nkv1ZSDIo0', // Why Do Games Keep Launching Broken?
+]);

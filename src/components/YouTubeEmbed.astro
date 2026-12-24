@@ -2,10 +2,12 @@
 export interface Props {
   videoId: string;
   title: string;
+  /** Load the 1280x720 still. Not every video has one, so check first. */
+  hd?: boolean;
 }
 
-const { videoId, title } = Astro.props;
-const thumbnailUrl = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
+const { videoId, title, hd = false } = Astro.props;
+const thumbnailUrl = `https://img.youtube.com/vi/${videoId}/${hd ? 'maxresdefault' : 'hqdefault'}.jpg`;
 ---
 
 <div class="yt-embed">
@@ -15,8 +17,8 @@ const thumbnailUrl = `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
       src={thumbnailUrl}
       alt={title}
       loading="lazy"
-      width="480"
-      height="360"
+      width={hd ? 1280 : 480}
+      height={hd ? 720 : 360}
     />
     <span class="yt-embed__play" aria-hidden="true">
       <svg viewBox="0 0 68 48" width="68" height="48">

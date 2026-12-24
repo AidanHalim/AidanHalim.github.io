@@ -4,22 +4,32 @@ Context for future sessions working on this repo: Aidan Halim's video editing po
 
 ## Design goals
 
-Dark, minimal, clean — no UI framework, no web fonts, no visual clutter. Specifics:
+Dark and clean, with the footage supplying the colour — no UI framework, no web fonts, no visual clutter. Specifics:
 
 - **Palette** (`src/styles/global.css` `:root`): background `#0b0c0e`, surface `#15171a`, border `#26282c`, text `#e8e9eb`, muted text `#9a9ca1`, single accent `#5ee0c4` (soft teal). Only one accent color is used anywhere on the site — resist adding a second.
 - **Typography**: system font stack only (`-apple-system, Segoe UI, Roboto, ...`). Deliberate choice to avoid a web-font network request; the content (video thumbnails) carries the visual weight, not the chrome.
-- **Styling approach**: shared tokens live once in `src/styles/global.css` as CSS custom properties; each component (`Nav.astro`, `Footer.astro`, `YouTubeEmbed.astro`, `VideoCard.astro`, `VideoLightbox.astro`) has its own scoped `<style>` block for layout specifics. Don't introduce Tailwind or a CSS-in-JS library — this split is intentional and sufficient for a site this size.
+- **Styling approach**: shared tokens live once in `src/styles/global.css` as CSS custom properties; each component (`Nav.astro`, `Footer.astro`, `HeroMonitor.astro`, `SkillsTimeline.astro`, `YouTubeEmbed.astro`, `VideoCard.astro`, `VideoLightbox.astro`) has its own scoped `<style>` block for layout specifics. Don't introduce Tailwind or a CSS-in-JS library — this split is intentional and sufficient for a site this size.
 
 ## Page structure
 
 Every page is wrapped in `src/layouts/BaseLayout.astro`, which renders `<Nav />` and `<Footer />` (from `src/components/`) around a `<slot />`, plus the `<head>` (title, meta description, canonical link, Open Graph + Twitter card tags using `Astro.site` to produce absolute URLs). **Nav and footer changes only ever need to happen in those two component files** — never duplicate nav/footer markup into a page.
 
 Routes:
-- `/` (`src/pages/index.astro`) — text-led hero (name, role, muted positioning line, "View work" button linking to `/work`) + a two-group skills section (Technical / Creative & Production, equal-weight columns via `.skills__groups { grid-template-columns: 1fr 1fr }`, stacking on mobile). No video on this page — the showreel placeholder was removed entirely rather than filled in.
+- `/` (`src/pages/index.astro`) — hero, featured work, skills timeline (see "Homepage" below).
 - `/experience` (`src/pages/experience.astro`) — two real past roles (PowerSwing Jakarta, CISSA), each with title/place/dates/optional type badge/bullets.
 - `/work` (`src/pages/work.astro`) — categorized editing portfolio with real content, see below.
 
 Site title is set per-page as `"Aidan Halim, Video Editor"` (home) / `"Aidan Halim, Video Editor — Experience"` / `"— Work"`. `astro.config.mjs` sets `site: 'https://aidanhalim.github.io'` with no `base` (repo is `AidanHalim.github.io`, deploys at the domain root).
+
+## Homepage
+
+Three sections, with the page's own layout styles scoped in `index.astro`:
+
+- **Hero**: name, role, positioning line, "View work" button, and `HeroMonitor.astro`, a video-monitor panel that cuts between stills from the `reel` list in `work.ts`. The blurred glow behind it is a copy of the live still. It has a pause button (required for auto-playing content), pauses off-screen, starts paused under `prefers-reduced-motion`, and links to the current video's category on `/work`. It stands in for a real hero clip: when there is one, a muted looping `<video>` replaces the stills.
+- **Featured work**: `VideoCard`s from the `featured` list in `work.ts`; the first gets the large `lead` layout. `reel` and `featured` deliberately don't overlap.
+- **Skills timeline** (`SkillsTimeline.astro`): skills as clips on an editing timeline, grouped into Concept / Shoot / Edit / Finish. Scroll position drives the playhead and lights clips as it passes. Below 860px it becomes a vertical list with a progress rail. Without JS or with reduced motion, all clips are simply lit. The tool icons are generic on purpose: Adobe and Blackmagic restrict use of their logos.
+
+The page background (accent glow plus film grain) is on `body` in `global.css`, so it applies to every page.
 
 ## Tier & category system (Work page)
 
@@ -35,9 +45,9 @@ All videos in `work.ts` are real (CISSA event work, performance edits, narrative
 
 ## YouTube embeds (click-to-load lightbox)
 
-`src/components/YouTubeEmbed.astro` is pure presentation: a thumbnail (`img.youtube.com/vi/{id}/hqdefault.jpg`) behind a play button, no iframe and no script of its own.
+`src/components/YouTubeEmbed.astro` is pure presentation: a thumbnail (`img.youtube.com/vi/{id}/hqdefault.jpg`, or `maxresdefault.jpg` with `hd`) behind a play button, no iframe and no script of its own.
 
-`src/components/VideoCard.astro` wraps it and stamps the surrounding `<figure class="video-card">` with `data-video-id` / `data-title` / `data-caption` — that's the data the lightbox reads. It also renders `title` and `caption` as visible heading/paragraph beneath the thumbnail. This is the component pages should use whenever a video needs visible context. As of the text-led homepage hero, `/work` is the only page that uses it.
+`src/components/VideoCard.astro` wraps it and stamps the surrounding `<figure class="video-card">` with `data-video-id` / `data-title` / `data-caption` — that's the data the lightbox reads. It also renders `title` and `caption` as visible heading/paragraph beneath the thumbnail. This is the component pages should use whenever a video needs visible context. `/work` uses the default layout; the homepage also uses the optional `lead`, `label`, `heading` and `hd` props. `hd` loads YouTube's 1280x720 `maxresdefault` still, which not every video has, so check it exists first.
 
 `src/components/VideoLightbox.astro` is rendered exactly once, from `BaseLayout.astro`, so every page gets one overlay regardless of how many videos it has. Its script listens for clicks on `.yt-embed__trigger` via delegation on `document` (catches every `VideoCard` on the page, however many there are), builds the navigable video list from every `.video-card` on the page in DOM order, and opens the clicked video full-size over a blurred backdrop with title/caption, a close button, and Prev/Next arrows (also wired to ←/→ and Escape). The iframe is only created when the lightbox opens and is fully torn down (`replaceChildren()`) on close or when navigating, so playback always stops and nothing loads until a thumbnail is actually clicked. While it's open, every other child of `<body>` is set `inert` so keyboard focus can't reach the page behind it; this relies on the lightbox staying a direct child of `<body>`.
 

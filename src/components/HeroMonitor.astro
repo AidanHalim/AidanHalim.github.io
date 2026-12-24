@@ -1,0 +1,301 @@
+---
+import { reel } from '../data/work.ts';
+
+const still = (id: string, size: string) => `https://img.youtube.com/vi/${id}/${size}.jpg`;
+const shots = reel.map((video) => ({
+  title: video.title,
+  href: `/work#${video.category.slug}`,
+  src: still(video.id, 'maxresdefault'),
+  glow: still(video.id, 'mqdefault'),
+}));
+const [first] = shots;
+---
+
+<div class="monitor">
+  <div class="monitor__glow" aria-hidden="true">
+    {shots.map((shot, i) => (
+      <img src={i === 0 ? shot.glow : undefined} data-src={shot.glow} class:list={[{ 'is-live': i === 0 }]} alt="" />
+    ))}
+  </div>
+
+  <div class="monitor__frame">
+    <a class="monitor__screen" href={first.href} aria-label={`See ${first.title} on the Work page`}>
+      {shots.map((shot, i) => (
+        <img
+          src={i === 0 ? shot.src : undefined}
+          data-src={shot.src}
+          data-title={shot.title}
+          data-href={shot.href}
+          class:list={[{ 'is-live': i === 0 }]}
+          alt=""
+          width="1280"
+          height="720"
+        />
+      ))}
+    </a>
+
+    <div class="monitor__scrub" aria-hidden="true">
+      {shots.map(() => <span><i></i></span>)}
+    </div>
+
+    <div class="monitor__transport">
+      <button type="button" class="monitor__toggle" aria-label="Play stills" hidden>
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <path class="monitor__icon-play" d="M4 2.5v11l9-5.5z" fill="currentColor"></path>
+          <path class="monitor__icon-pause" d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor"></path>
+        </svg>
+      </button>
+      <span class="monitor__title">{first.title}</span>
+      <span class="monitor__timecode" aria-hidden="true">00:00:00:00</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  const SHOT_MS = 2600;
+  const FPS = 24;
+
+  function initMonitor() {
+    const root = document.querySelector<HTMLElement>('.monitor');
+    if (!root || root.dataset.wired === 'true') return;
+    root.dataset.wired = 'true';
+
+    const screen = root.querySelector<HTMLAnchorElement>('.monitor__screen')!;
+    const shots = Array.from(screen.querySelectorAll('img'));
+    const glows = Array.from(root.querySelectorAll<HTMLImageElement>('.monitor__glow img'));
+    const fills = Array.from(root.querySelectorAll<HTMLElement>('.monitor__scrub i'));
+    const toggle = root.querySelector<HTMLButtonElement>('.monitor__toggle')!;
+    const title = root.querySelector<HTMLElement>('.monitor__title')!;
+    const timecode = root.querySelector<HTMLElement>('.monitor__timecode')!;
+
+    let elapsed = 0;
+    let live = 0;
+    let playing = false;
+    let onScreen = true;
+    let frame = 0;
+    let last = 0;
+
+    const pad = (n: number) => String(n).padStart(2, '0');
+
+    function cutTo(index: number) {
+      live = index;
+      [shots, glows].forEach((set) =>
+        set.forEach((img, i) => img.classList.toggle('is-live', i === index))
+      );
+      const { title: name = '', href = '' } = shots[index].dataset;
+      title.textContent = name;
+      screen.href = href;
+      screen.setAttribute('aria-label', `See ${name} on the Work page`);
+    }
+
+    function draw() {
+      const position = elapsed / SHOT_MS;
+      const index = Math.floor(position);
+      const progress = position - index;
+      if (index !== live) cutTo(index);
+      shots[index].style.transform = `scale(${1 + progress * 0.05})`;
+      fills.forEach((fill, i) => {
+        fill.style.transform = `scaleX(${i < index ? 1 : i === index ? progress : 0})`;
+      });
+      const seconds = Math.floor(elapsed / 1000);
+      timecode.textContent = `00:00:${pad(seconds)}:${pad(Math.floor(((elapsed % 1000) / 1000) * FPS))}`;
+    }
+
+    function tick(now: number) {
+      const next = Math.floor(elapsed / SHOT_MS + 1) % shots.length;
+      const step = Math.min(now - last, 100);
+      last = now;
+      const cutsNow = Math.floor((elapsed + step) / SHOT_MS) !== live;
+      // Hold the current shot rather than cutting to one that hasn't loaded.
+      if (!cutsNow || (shots[next].complete && shots[next].naturalWidth > 0)) {
+        elapsed = (elapsed + step) % (SHOT_MS * shots.length);
+        draw();
+      }
+      frame = requestAnimationFrame(tick);
+    }
+
+    function sync() {
+      cancelAnimationFrame(frame);
+      if (playing && onScreen) {
+        last = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    }
+
+    function setPlaying(next: boolean) {
+      playing = next;
+      root!.classList.toggle('is-playing', next);
+      toggle.setAttribute('aria-label', next ? 'Pause stills' : 'Play stills');
+      if (next) {
+        [...shots, ...glows].forEach((img) => {
+          if (!img.hasAttribute('src')) img.src = img.dataset.src!;
+        });
+      }
+      sync();
+    }
+
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => setPlaying(!playing));
+    new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      sync();
+    }).observe(root);
+
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setPlaying(true);
+  }
+
+  initMonitor();
+  document.addEventListener('astro:page-load', initMonitor);
+</script>
+
+<style>
+  .monitor {
+    position: relative;
+  }
+
+  /* Blurred copy of the live still, so the light behind the monitor follows
+     the footage. */
+  .monitor__glow {
+    position: absolute;
+    inset: -4% -4% 0;
+    filter: blur(70px) saturate(1.4);
+    opacity: 0.45;
+    pointer-events: none;
+  }
+
+  .monitor__glow img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+
+  .monitor__frame {
+    position: relative;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.9);
+  }
+
+  .monitor__screen {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: #000;
+  }
+
+  .monitor__screen:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -4px;
+  }
+
+  .monitor__screen img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    visibility: hidden;
+  }
+
+  .monitor__screen img.is-live {
+    visibility: visible;
+  }
+
+  .monitor__glow img.is-live {
+    opacity: 1;
+  }
+
+  .monitor__scrub {
+    display: flex;
+    gap: 2px;
+    background: var(--color-bg);
+  }
+
+  .monitor__scrub span {
+    flex: 1;
+    height: 3px;
+    background: var(--color-border);
+  }
+
+  .monitor__scrub i {
+    display: block;
+    height: 100%;
+    background: var(--color-accent);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .monitor__transport {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 3.25rem;
+    padding: var(--space-1) var(--space-4) var(--space-1) var(--space-2);
+    font-size: 0.9rem;
+  }
+
+  .monitor__toggle {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  .monitor__toggle[hidden] {
+    display: none;
+  }
+
+  .monitor__toggle:hover {
+    color: var(--color-accent);
+  }
+
+  .monitor__toggle:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -4px;
+  }
+
+  .monitor__icon-pause,
+  .is-playing .monitor__icon-play {
+    display: none;
+  }
+
+  .is-playing .monitor__icon-pause {
+    display: inline;
+  }
+
+  .monitor__title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .monitor__timecode {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Full-width here, so an overhanging glow would widen the page. */
+  @media (max-width: 860px) {
+    .monitor__glow {
+      inset-inline: 0;
+    }
+  }
+</style>
