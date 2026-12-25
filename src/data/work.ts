@@ -1,8 +1,16 @@
 export interface Video {
   id: string;
   title: string;
+  /** The first sentence doubles as the short description on /work. */
   caption: string;
+  /** Rounded view count, e.g. "7K+". Shown as a badge on the thumbnail. */
+  views?: string;
+  /** Set when YouTube has no 1280px still (`maxresdefault`) for the video. */
+  noHd?: boolean;
 }
+
+/** First sentence of a caption. */
+export const summary = (caption: string) => caption.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? caption;
 
 export interface Category {
   slug: string;
@@ -57,13 +65,15 @@ export const tiers: Tier[] = [
             id: 'YvxLGyyryAY',
             title: 'SKYFALL: Aerial Silk Performance by Simone K.',
             caption:
-              'Live aerial silk performance edited from two camera angles, synced to music with precise cuts, color grading, cropping, and transitions. 7K+ views.',
+              'Live aerial silk performance edited from two camera angles, synced to music with precise cuts, color grading, cropping, and transitions.',
+            views: '7K+',
           },
           {
             id: 'OCtXXwbO5vM',
             title: 'Aerial Performance at the Ritz Carlton',
             caption:
-              'Live aerial performance edited from four camera angles. Shots restructured and re-timed to a shortened music cut for a tighter final piece. 1.8K views.',
+              'Live aerial performance edited from four camera angles. Shots restructured and re-timed to a shortened music cut for a tighter final piece.',
+            views: '1.8K',
           },
           {
             id: '0idQhppoLz0',
@@ -129,7 +139,8 @@ export const tiers: Tier[] = [
             id: 'fCDThC5ndbI',
             title: "What's Herobrine's Deal? | Fallen Kingdom Music Series",
             caption:
-              "A video essay dissecting the antagonist's motives across CaptainSparklez's Fallen Kingdom music series. Self-written and voiced, with clip and image editing and background scoring. 4K views.",
+              "A video essay dissecting the antagonist's motives across CaptainSparklez's Fallen Kingdom music series. Self-written and voiced, with clip and image editing and background scoring.",
+            views: '4K',
           },
         ],
       },
@@ -139,21 +150,25 @@ export const tiers: Tier[] = [
         videos: [
           {
             id: 'gdAnA7zHXJM',
+            noHd: true,
             title: 'Captain America: Civil War, Creed III Trailer Style',
             caption:
-              'A fanmade trailer recutting Captain America: Civil War to the music and editing rhythm of the Creed III trailer. 7K+ views.',
+              'A fanmade trailer recutting Captain America: Civil War to the music and editing rhythm of the Creed III trailer.',
+            views: '7K+',
           },
           {
             id: '96UAaY_cybg',
             title: 'Top Gun Maverick, Oppenheimer Trailer Style',
             caption:
-              'A fanmade trailer recutting Top Gun Maverick in the style of the Oppenheimer main trailer. 2K views.',
+              'A fanmade trailer recutting Top Gun Maverick in the style of the Oppenheimer main trailer.',
+            views: '2K',
           },
           {
             id: '0rlQVqV4aD0',
             title: "Avengers Endgame, King's Man Trailer 2 Style",
             caption:
-              "A fanmade trailer recutting Avengers: Endgame to the music and editing structure of the King's Man Trailer 2. 1.1K views.",
+              "A fanmade trailer recutting Avengers: Endgame to the music and editing structure of the King's Man Trailer 2.",
+            views: '1.1K',
           },
         ],
       },
@@ -170,7 +185,7 @@ const videoIndex = new Map(
 );
 
 // Throws on an unknown id so a typo fails the build instead of leaving a gap.
-function pick(ids: string[]) {
+export function pick(ids: string[]) {
   return ids.map((id) => {
     const video = videoIndex.get(id);
     if (!video) throw new Error(`No video with id "${id}" in work.ts`);
@@ -178,8 +193,7 @@ function pick(ids: string[]) {
   });
 }
 
-// Homepage picks. Both lists load YouTube's 1280x720 `maxresdefault` still,
-// which a few older uploads don't have, so check it exists before adding one.
+// Homepage picks. `reel` needs the 1280px still, so don't add a `noHd` video.
 
 // "Featured work": the first is shown large.
 export const featured = pick([

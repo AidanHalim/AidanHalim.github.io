@@ -1,37 +1,68 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import CareerTimeline from '../components/CareerTimeline.astro';
+import VideoCard from '../components/VideoCard.astro';
+import { pick, type Video } from '../data/work.ts';
 
 interface Role {
+  id: string;
   title: string;
   place: string;
+  /** Label on the timeline clip. */
+  short: string;
   dates: string;
-  type?: string;
+  start: string;
+  end: string;
+  tags: string[];
+  stats: { value: string; label: string }[];
   bullets: string[];
+  videos: Video[];
 }
 
 const roles: Role[] = [
   {
+    id: 'powerswing',
     title: 'Freelance Video Editor & Website Designer',
     place: 'PowerSwing Jakarta',
+    short: 'PowerSwing Jakarta',
     dates: 'Dec 2022 – Dec 2025',
-    type: 'Freelance',
-    bullets: [
-      'Edited 10+ videos, including promos and event highlights, for Instagram, YouTube, and the company website using Adobe Premiere Pro and DaVinci Resolve',
-      "Managed the company's YouTube channel end to end, handling uploads, optimization, and audience growth to a combined 30K+ views",
-      'Led website design planning in collaboration with an external agency, and maintained the backend with ongoing updates and additions',
-      'Worked closely with internal staff and external partners, building cross-team communication across both creative and technical work',
+    start: '2022-12',
+    end: '2025-12',
+    tags: ['Adobe Premiere Pro', 'DaVinci Resolve', 'YouTube', 'Web design'],
+    stats: [
+      { value: '30K+', label: 'combined YouTube views' },
+      { value: '10+', label: 'videos edited' },
+      { value: '3 years', label: 'in the role' },
     ],
+    bullets: [
+      'Edited promos and event highlights for Instagram, YouTube, and the company website',
+      'Ran the YouTube channel end to end, from uploads to audience growth',
+      'Led website design planning with an external agency, then maintained the backend',
+      'Worked with staff and external partners across creative and technical work',
+    ],
+    videos: pick(['YvxLGyyryAY', 'OCtXXwbO5vM', '0idQhppoLz0']),
   },
   {
+    id: 'cissa',
     title: 'Marketing Officer',
     place: 'Computing and Information Systems Student Association (CISSA), University of Melbourne',
+    short: 'CISSA',
     dates: 'Nov 2024 – June 2026',
-    bullets: [
-      "Filmed, edited, and starred in promotional content (Instagram Reels, posts, and YouTube videos) for one of the university's largest tech student societies",
-      'Produced cinematics, skits, interviews, and event montages promoting hackathons, study sessions, competitions, and meetups',
-      'Wrote and directed several cinematic pieces in addition to editing them, taking promos from concept through to final cut',
-      'Collaborated with the marketing team to plan content calendars and align video output with event campaigns',
+    start: '2024-11',
+    end: '2026-06',
+    tags: ['Filming', 'Directing', 'Writing', 'Editing', 'On camera'],
+    stats: [
+      { value: '5', label: 'videos in this portfolio' },
+      { value: '3', label: 'cinematics written and directed' },
+      { value: '20 months', label: 'in the role' },
     ],
+    bullets: [
+      "Filmed, edited, and starred in Reels, posts, and YouTube videos for one of the university's largest tech societies",
+      'Made cinematics, skits, interviews, and montages for hackathons, study sessions, competitions, and meetups',
+      'Wrote and directed several cinematics, from concept to final cut',
+      'Planned content calendars with the marketing team around event campaigns',
+    ],
+    videos: pick(['p07S7rEP15w', 'guW2GEs23d8', 'jutu-60LGEE']),
   },
 ];
 ---
@@ -40,19 +71,180 @@ const roles: Role[] = [
   title="Aidan Halim, Video Editor — Experience"
   description="Past roles and responsibilities in Aidan Halim's video editing experience, from freelance client work to university student media."
 >
-  <h1>Experience</h1>
+  <h1 class="page-title">Experience</h1>
   <p class="intro">A summary of my editing roles to date.</p>
+  <CareerTimeline roles={roles} />
 
-  {roles.map((role) => (
-    <section class="role">
-      <div class="role__header">
+  {roles.map((role, i) => (
+    <section class:list={['role', { band: i % 2 === 1 }]} id={role.id}>
+      <div class="role__side">
         <h2>{role.title}</h2>
-        {role.type && <span class="role__badge">{role.type}</span>}
+        <p class="role__place">{role.place}</p>
+        <p class="role__dates">{role.dates}</p>
+        <ul class="role__tags" role="list">
+          {role.tags.map((tag) => <li>{tag}</li>)}
+        </ul>
       </div>
-      <p class="role__meta">{role.place} &middot; {role.dates}</p>
-      <ul>
-        {role.bullets.map((bullet) => <li>{bullet}</li>)}
-      </ul>
+
+      <div class="role__main">
+        <dl class="role__stats">
+          {role.stats.map(({ value, label }) => (
+            <div>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <ul class="role__bullets">
+          {role.bullets.map((bullet) => <li>{bullet}</li>)}
+        </ul>
+        <h3>Made in this role</h3>
+        <div class="role__videos">
+          {role.videos.map((video) => (
+            <VideoCard video={video} text="none" sizes="(max-width: 860px) 82vw, 230px" />
+          ))}
+        </div>
+      </div>
     </section>
   ))}
 </BaseLayout>
+
+<script>
+  import { reveal } from '../scripts/reveal.ts';
+  reveal('.role__side, .role__stats, .role__bullets, .role__main > h3, .role .video-card');
+</script>
+
+<style>
+  .role {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr);
+    gap: var(--space-12);
+    align-items: start;
+    padding: var(--space-16) 0;
+  }
+
+  /* Stays put while the role's details scroll past. */
+  .role__side {
+    position: sticky;
+    top: var(--space-8);
+  }
+
+  .role h2 {
+    margin: 0 0 var(--space-3);
+    font-size: 1.6rem;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  .role__place,
+  .role__dates {
+    margin: 0;
+    font-size: 0.95rem;
+    color: var(--color-text-muted);
+  }
+
+  .role__dates {
+    margin-top: var(--space-1);
+    color: var(--color-accent);
+  }
+
+  .role__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    list-style: none;
+    margin: var(--space-6) 0 0;
+    padding: 0;
+  }
+
+  .role__tags li {
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--color-border);
+    border-radius: 5px;
+    background: var(--color-surface);
+    font-size: 0.85rem;
+  }
+
+  .role__stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin: 0;
+  }
+
+  .role__stats div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+  }
+
+  .role__stats dd {
+    margin: 0;
+    font-size: clamp(1.35rem, 2.9vw, 2.5rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+
+  .role__stats dt {
+    font-size: 0.9rem;
+    line-height: 1.35;
+    color: var(--color-text-muted);
+  }
+
+  .role__bullets {
+    margin: var(--space-8) 0;
+    padding-left: 1.1rem;
+  }
+
+  .role__bullets li {
+    margin-bottom: var(--space-2);
+  }
+
+  .role__bullets li::marker {
+    color: var(--color-accent);
+  }
+
+  .role h3 {
+    margin: 0 0 var(--space-4);
+    font-size: 1.15rem;
+  }
+
+  .role__videos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  @media (max-width: 860px) {
+    .role {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-8);
+      padding: var(--space-12) 0;
+    }
+
+    .role__side {
+      position: static;
+    }
+
+    .role__stats {
+      grid-template-columns: 1fr 1fr auto;
+    }
+
+    .role__videos {
+      display: flex;
+      margin: 0 calc(-1 * var(--space-6));
+      padding: 5px var(--space-6);
+      overflow: auto hidden;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--space-6);
+      scrollbar-width: none;
+    }
+
+    .role__videos > :global(*) {
+      flex: 0 0 min(82%, 26rem);
+      scroll-snap-align: start;
+    }
+  }
+</style>

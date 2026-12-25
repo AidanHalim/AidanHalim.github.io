@@ -2,24 +2,37 @@
 export interface Props {
   videoId: string;
   title: string;
-  /** Load the 1280x720 still. Not every video has one, so check first. */
-  hd?: boolean;
+  /** No 1280px still on YouTube, so stop at 640px. */
+  noHd?: boolean;
+  /** Displayed width, so sharp screens and large cards get the larger still. */
+  sizes?: string;
 }
 
-const { videoId, title, hd = false } = Astro.props;
-const thumbnailUrl = `https://img.youtube.com/vi/${videoId}/${hd ? 'maxresdefault' : 'hqdefault'}.jpg`;
+const {
+  videoId,
+  title,
+  noHd = false,
+  sizes = '(max-width: 860px) 100vw, 360px',
+} = Astro.props;
+const still = (name: string) => `https://img.youtube.com/vi/${videoId}/${name}.jpg`;
+const large = noHd ? `${still('sddefault')} 640w` : `${still('maxresdefault')} 1280w`;
 ---
 
 <div class="yt-embed">
   <button type="button" class="yt-embed__trigger" aria-label={`Play video: ${title}`}>
     <img
       class="yt-embed__thumb"
-      src={thumbnailUrl}
+      src={still('hqdefault')}
+      srcset={`${still('hqdefault')} 480w, ${large}`}
+      sizes={sizes}
       alt={title}
       loading="lazy"
-      width={hd ? 1280 : 480}
-      height={hd ? 720 : 360}
+      width="480"
+      height="270"
     />
+    <span class="yt-embed__frames" data-id={videoId} aria-hidden="true">
+      <img alt="" /><img alt="" /><img alt="" />
+    </span>
     <span class="yt-embed__play" aria-hidden="true">
       <svg viewBox="0 0 68 48" width="68" height="48">
         <path
@@ -31,8 +44,66 @@ const thumbnailUrl = `https://img.youtube.com/vi/${videoId}/${hd ? 'maxresdefaul
   </button>
 </div>
 
+<script>
+  // Hovering or tabbing to a thumbnail cuts through three frames from inside
+  // the video, which YouTube generates for every upload. They only load on
+  // the first hover.
+  const FRAME_MS = 700;
+
+  function preview(embed: HTMLElement) {
+    const holder = embed.querySelector<HTMLElement>('.yt-embed__frames')!;
+    const frames = Array.from(holder.querySelectorAll('img'));
+    let timer = 0;
+    let current = -1;
+
+    const show = (index: number) => {
+      current = index;
+      frames.forEach((img, i) => img.classList.toggle('is-live', i === index));
+    };
+
+    // Moves on only once the next frame has loaded, so there's never a gap.
+    const advance = () => {
+      const next = (current + 1) % frames.length;
+      if (frames[next].complete && frames[next].naturalWidth > 0) show(next);
+    };
+
+    function start() {
+      if (timer) return;
+      const size = embed.clientWidth > 480 ? 'maxres' : 'hq';
+      frames.forEach((img, i) => {
+        if (!img.hasAttribute('src')) {
+          img.src = `https://img.youtube.com/vi/${holder.dataset.id}/${size}${i + 1}.jpg`;
+        }
+      });
+      timer = window.setInterval(advance, FRAME_MS);
+    }
+
+    function stop() {
+      clearInterval(timer);
+      timer = 0;
+      show(-1);
+    }
+
+    const trigger = embed.querySelector<HTMLElement>('.yt-embed__trigger')!;
+    trigger.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'mouse') start();
+    });
+    trigger.addEventListener('pointerleave', stop);
+    trigger.addEventListener('focus', () => {
+      if (trigger.matches(':focus-visible')) start();
+    });
+    trigger.addEventListener('blur', stop);
+    trigger.addEventListener('click', stop);
+  }
+
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll<HTMLElement>('.yt-embed').forEach(preview);
+  }
+</script>
+
 <style>
   .yt-embed {
+    container-type: inline-size;
     position: relative;
     aspect-ratio: 16 / 9;
     background: var(--color-surface);
@@ -60,6 +131,28 @@ const thumbnailUrl = `https://img.youtube.com/vi/${videoId}/${hd ? 'maxresdefaul
     display: block;
   }
 
+  .yt-embed:has(:focus-visible) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  .yt-embed__trigger:focus-visible {
+    outline: none;
+  }
+
+  .yt-embed__frames img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    visibility: hidden;
+  }
+
+  .yt-embed__frames img.is-live {
+    visibility: visible;
+  }
+
   .yt-embed__play {
     position: absolute;
     inset: 0;
@@ -67,6 +160,11 @@ const thumbnailUrl = `https://img.youtube.com/vi/${videoId}/${hd ? 'maxresdefaul
     align-items: center;
     justify-content: center;
     transition: transform 0.15s ease;
+  }
+
+  .yt-embed__play svg {
+    width: clamp(44px, 14cqi, 68px);
+    height: auto;
   }
 
   .yt-embed__trigger:hover .yt-embed__play,

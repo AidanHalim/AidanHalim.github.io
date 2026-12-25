@@ -1,38 +1,66 @@
 ---
 import YouTubeEmbed from './YouTubeEmbed.astro';
+import { summary, type Video } from '../data/work.ts';
 
 export interface Props {
-  videoId: string;
-  title: string;
-  caption: string;
+  video: Video;
   /** Shown above the title. */
   label?: string;
-  hd?: boolean;
   /** Large layout with the text beside the thumbnail. */
   lead?: boolean;
   heading?: 'h3' | 'h4';
+  /** How much of the caption to print. The lightbox always gets all of it. */
+  text?: 'full' | 'summary' | 'none';
+  /** Displayed thumbnail width, for picking the right still. */
+  sizes?: string;
 }
 
-const { videoId, title, caption, label, hd, lead = false, heading: Heading = 'h4' } = Astro.props;
+const { video, label, lead = false, heading: Heading = 'h4', text = 'full', sizes } = Astro.props;
+const { id, title, caption, views, noHd } = video;
+const shown = text === 'summary' ? summary(caption) : caption;
 ---
 
 <figure
   class:list={['video-card', { 'video-card--lead': lead }]}
-  data-video-id={videoId}
+  data-video-id={id}
   data-title={title}
-  data-caption={caption}
+  data-caption={views ? `${caption} ${views} views.` : caption}
 >
-  <YouTubeEmbed videoId={videoId} title={title} hd={hd} />
+  <div class="video-card__media">
+    <YouTubeEmbed
+      videoId={id}
+      title={title}
+      noHd={noHd}
+      sizes={sizes ?? (lead ? '(max-width: 860px) 100vw, 680px' : undefined)}
+    />
+    {views && <span class="video-card__views">{views} views</span>}
+  </div>
   <figcaption>
     {label && <p class="video-card__label">{label}</p>}
     <Heading class="video-card__title">{title}</Heading>
-    <p class="video-card__caption">{caption}</p>
+    {text !== 'none' && <p class="video-card__caption">{shown}</p>}
   </figcaption>
 </figure>
 
 <style>
   .video-card {
     margin: 0;
+  }
+
+  .video-card__media {
+    position: relative;
+  }
+
+  .video-card__views {
+    position: absolute;
+    right: var(--space-2);
+    bottom: var(--space-2);
+    padding: 0.15rem 0.5rem;
+    border-radius: 5px;
+    background: rgba(11, 12, 14, 0.85);
+    font-size: 0.8rem;
+    font-weight: 600;
+    pointer-events: none;
   }
 
   .video-card__title {

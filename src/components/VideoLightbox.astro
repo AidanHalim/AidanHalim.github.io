@@ -150,7 +150,10 @@
 
       const trigger = target.closest<HTMLElement>('.yt-embed__trigger');
       if (trigger) {
-        const list = Array.from(document.querySelectorAll<HTMLElement>('.video-card'));
+        // Skips cards hidden by the /work filter.
+        const list = Array.from(document.querySelectorAll<HTMLElement>('.video-card')).filter(
+          (el) => el.offsetParent !== null
+        );
         const card = trigger.closest<HTMLElement>('.video-card');
         const index = card ? list.indexOf(card) : -1;
         if (index !== -1) {

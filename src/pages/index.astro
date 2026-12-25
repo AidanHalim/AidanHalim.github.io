@@ -24,7 +24,7 @@ import { featured } from '../data/work.ts';
     <HeroMonitor />
   </section>
 
-  <section class="section section--band">
+  <section class="section band">
     <div class="section__header">
       <h2>Featured work</h2>
       <a href="/work">See all work</a>
@@ -32,13 +32,10 @@ import { featured } from '../data/work.ts';
     <div class="featured">
       {featured.map((video, i) => (
         <VideoCard
-          videoId={video.id}
-          title={video.title}
-          caption={video.caption}
+          video={video}
           label={video.category.name}
           heading="h3"
           lead={i === 0}
-          hd
         />
       ))}
     </div>
@@ -53,55 +50,11 @@ import { featured } from '../data/work.ts';
 </BaseLayout>
 
 <script>
-  // Fade sections in as they're reached, once each. Only what starts below
-  // the fold is hidden, and only by this script, so nothing on the first
-  // screen waits and nothing stays hidden without JS.
-  const pending = Array.from(
-    document.querySelectorAll<HTMLElement>('.section__header, .featured > *, .timeline')
-  ).filter((el) => el.getBoundingClientRect().top > innerHeight);
-
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries
-        .filter((entry) => entry.isIntersecting)
-        .forEach(({ target }, i) => {
-          const el = target as HTMLElement;
-          observer.unobserve(el);
-          // Items that arrive together, like a row of cards, follow in turn.
-          el.style.transitionDelay = `${Math.min(i, 3) * 90}ms`;
-          el.classList.add('is-revealed');
-        });
-    },
-    // The huge top margin counts anything already scrolled past as reached,
-    // so jumping down the page never leaves a gap behind.
-    { rootMargin: '100000px 0px -10% 0px' }
-  );
-
-  pending.forEach((el) => {
-    el.classList.add('reveal');
-    observer.observe(el);
-  });
+  import { reveal } from '../scripts/reveal.ts';
+  reveal('.section__header, .featured > *, .timeline');
 </script>
 
 <style>
-  /* Skipped for print and reduced motion, where everything just shows. */
-  @media screen and (prefers-reduced-motion: no-preference) {
-    :global(.reveal) {
-      opacity: 0;
-      translate: 0 24px;
-    }
-
-    /* The transition belongs here only: on .reveal it would also animate
-       sections out when the script first hides them. */
-    :global(.reveal.is-revealed) {
-      opacity: 1;
-      translate: none;
-      transition:
-        opacity 0.55s ease-out,
-        translate 0.55s cubic-bezier(0.2, 0.7, 0.2, 1);
-    }
-  }
-
   .hero {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
@@ -162,15 +115,6 @@ import { featured } from '../data/work.ts';
 
   .section--last {
     padding-bottom: var(--space-8);
-  }
-
-  /* Full-width shade and hairlines behind a section that stays in the
-     centred column. clip-path trims the shadow without causing scrollbars. */
-  .section--band {
-    --band: rgba(255, 255, 255, 0.025);
-    background: var(--band);
-    box-shadow: 0 0 0 100vmax var(--band);
-    clip-path: inset(0 -100vmax);
   }
 
   .section__header {

@@ -2,28 +2,278 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import VideoCard from '../components/VideoCard.astro';
 import { tiers } from '../data/work.ts';
+
+const categories = tiers.flatMap((tier) => tier.categories);
+const total = categories.reduce((sum, category) => sum + category.videos.length, 0);
+const filters = [
+  { slug: 'all', name: 'All', count: total },
+  ...categories.map(({ slug, name, videos }) => ({ slug, name, count: videos.length })),
+];
 ---
 
 <BaseLayout
   title="Aidan Halim, Video Editor — Work"
   description="Aidan Halim's editing portfolio: cinematics, performance films, event promos, narrative film, video essays, and trailers."
 >
-  <h1>Work</h1>
-  <p class="intro">A selection of edits, organized by category.</p>
+  <h1 class="page-title">Work</h1>
+  <p class="intro">A selection of my edits.</p>
 
-  {tiers.map((tier) => (
-    <section class="tier" id={tier.slug}>
-      <h2 class="tier__heading">{tier.name}</h2>
-      {tier.categories.map((category) => (
-        <section class="category" id={category.slug}>
-          <h3>{category.name}</h3>
-          <div class="video-grid">
-            {category.videos.map((video) => (
-              <VideoCard videoId={video.id} title={video.title} caption={video.caption} />
-            ))}
-          </div>
-        </section>
+  <nav class="filters" aria-label="Video categories">
+    <ul role="list">
+      {filters.map(({ slug, name, count }, i) => (
+        <li>
+          <a href={`#${slug}`} aria-current={i === 0 ? 'true' : undefined}>
+            {name} <span class="filters__count">{count}</span>
+          </a>
+        </li>
       ))}
-    </section>
-  ))}
+    </ul>
+  </nav>
+
+  <div class="tiers" id="all">
+    {tiers.map((tier, i) => (
+      <section class:list={['tier', { band: i % 2 === 1 }]} id={tier.slug}>
+        <h2 class="tier__heading">{tier.name}</h2>
+        {tier.categories.map(({ slug, name, videos }) => {
+          // Three videos: one large with two beside it. Otherwise an even row.
+          const split = videos.length === 3;
+          return (
+            <section class="category" id={slug}>
+              <h3>{name}</h3>
+              <div class:list={['category__videos', { 'category__videos--split': split }]}>
+                {videos.map((video, v) => (
+                  <VideoCard
+                    video={video}
+                    text={split && v > 0 ? 'none' : 'summary'}
+                    sizes={`(max-width: 860px) 82vw, ${split ? (v ? 350 : 720) : 540}px`}
+                  />
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </section>
+    ))}
+  </div>
 </BaseLayout>
+
+<script>
+  import { reveal } from '../scripts/reveal.ts';
+
+  // The filters are plain links to each category, so they still work without
+  // JS. With it, picking one hides the rest. The hash is the state, so
+  // /work#trailers can be shared and Back works.
+  const bar = document.querySelector<HTMLElement>('.filters')!;
+  const row = bar.querySelector('ul')!;
+  const links = Array.from(bar.querySelectorAll('a'));
+  const list = document.querySelector<HTMLElement>('.tiers')!;
+  const tiers = Array.from(list.querySelectorAll<HTMLElement>('.tier'));
+  const slugs = links.map((link) => link.hash.slice(1));
+
+  const fromUrl = () => {
+    const slug = location.hash.slice(1);
+    return slugs.includes(slug) ? slug : 'all';
+  };
+
+  function apply(slug: string) {
+    links.forEach((link, i) => {
+      if (slugs[i] !== slug) return link.removeAttribute('aria-current');
+      link.setAttribute('aria-current', 'true');
+      row.scrollTo({ left: link.offsetLeft - (row.clientWidth - link.offsetWidth) / 2 });
+    });
+    tiers.forEach((tier) => {
+      const categories = Array.from(tier.querySelectorAll<HTMLElement>('.category'));
+      categories.forEach((el) => (el.hidden = slug !== 'all' && el.id !== slug));
+      tier.hidden = categories.every((el) => el.hidden);
+    });
+    list.classList.toggle('is-filtered', slug !== 'all');
+  }
+
+  function change(slug: string) {
+    const update = () => {
+      apply(slug);
+      // Bring the results into view if the page was scrolled past their top.
+      const top = list.getBoundingClientRect().top - bar.offsetHeight;
+      if (top < 0) scrollBy({ top, behavior: 'instant' });
+    };
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (document.startViewTransition && !reduced) {
+      // `ready` rejects when a quick second click cuts the fade short.
+      document.startViewTransition(update).ready.catch(() => {});
+    } else {
+      update();
+    }
+  }
+
+  row.addEventListener('click', (event) => {
+    const link = (event.target as HTMLElement).closest('a');
+    if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    const slug = link.hash.slice(1);
+    if (slug === fromUrl()) return;
+    history.pushState(null, '', slug === 'all' ? location.pathname : link.hash);
+    change(slug);
+  });
+  addEventListener('popstate', () => change(fromUrl()));
+
+  // Only give the bar a background once it's stuck to the top of the screen.
+  new IntersectionObserver(
+    ([entry]) => bar.classList.toggle('is-stuck', entry.boundingClientRect.top < 1),
+    { threshold: 1, rootMargin: '-1px 0px 0px' }
+  ).observe(bar);
+
+  if (fromUrl() !== 'all') apply(fromUrl());
+  reveal('.tier__heading, .category > h3, .category .video-card');
+</script>
+
+<style>
+  .filters {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .filters.is-stuck {
+    --bar: rgba(12, 13, 15, 0.96);
+    background: var(--bar);
+    box-shadow: 0 0 0 100vmax var(--bar);
+    clip-path: inset(0 -100vmax);
+  }
+
+  .filters ul {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    list-style: none;
+    margin: 0;
+    padding: var(--space-3) 0;
+  }
+
+  .filters a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 2.75rem;
+    padding: 0 var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: 0.95rem;
+    white-space: nowrap;
+    transition: border-color 0.15s ease;
+  }
+
+  .filters a:hover {
+    border-color: var(--color-accent);
+    text-decoration: none;
+  }
+
+  .filters a:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  .filters a[aria-current] {
+    border-color: var(--color-accent);
+    background: var(--color-accent);
+    color: var(--color-accent-contrast);
+    font-weight: 600;
+  }
+
+  .filters__count {
+    font-size: 0.85em;
+    opacity: 0.75;
+  }
+
+  .tiers,
+  .tier,
+  .category {
+    scroll-margin-top: 5rem;
+  }
+
+  .tier {
+    padding: var(--space-12) 0;
+  }
+
+  .tier__heading {
+    margin: 0 0 var(--space-8);
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    letter-spacing: -0.02em;
+  }
+
+  .category + .category {
+    margin-top: var(--space-16);
+  }
+
+  .is-filtered .category {
+    margin-top: 0;
+  }
+
+  .category h3 {
+    margin: 0 0 var(--space-4);
+    font-size: 1.15rem;
+    color: var(--color-accent);
+  }
+
+  .category__videos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  .category__videos--split {
+    grid-template-columns: 2.05fr 1fr;
+  }
+
+  .category__videos--split > :global(:first-child) {
+    grid-row: span 2;
+  }
+
+  .category__videos--split > :global(:first-child .video-card__title) {
+    font-size: 1.35rem;
+  }
+
+  @media (max-width: 1100px) {
+    .filters ul {
+      flex-wrap: nowrap;
+      margin: 0 calc(-1 * var(--space-6));
+      padding-inline: var(--space-6);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .category + .category {
+      margin-top: var(--space-12);
+    }
+
+    /* Swipeable rows. A filtered category stacks instead. */
+    .tiers:not(.is-filtered) .category__videos {
+      display: flex;
+      gap: var(--space-4);
+      margin: 0 calc(-1 * var(--space-6));
+      padding: 5px var(--space-6);
+      overflow: auto hidden;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: var(--space-6);
+      scrollbar-width: none;
+    }
+
+    .tiers:not(.is-filtered) .category__videos > :global(*) {
+      flex: 0 0 min(82%, 26rem);
+      scroll-snap-align: start;
+    }
+
+    .is-filtered .category__videos--split {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .category__videos--split > :global(:first-child .video-card__title) {
+      font-size: 1rem;
+    }
+  }
+</style>
