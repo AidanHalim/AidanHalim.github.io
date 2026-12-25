@@ -22,20 +22,19 @@ interface Role {
 const roles: Role[] = [
   {
     id: 'powerswing',
-    title: 'Freelance Video Editor & Website Designer',
+    title: 'Freelance Videographer & Video Editor',
     place: 'PowerSwing Jakarta',
     short: 'PowerSwing Jakarta',
-    dates: 'Dec 2022 – Dec 2025',
+    dates: 'Dec 2022 – Dec 2026',
     start: '2022-12',
-    end: '2025-12',
-    tags: ['Adobe Premiere Pro', 'DaVinci Resolve', 'YouTube', 'Web design'],
+    end: '2026-12',
+    tags: ['Filming', 'Editing', 'Adobe Premiere Pro', 'DaVinci Resolve'],
     stats: [
       { value: '30K+', label: 'combined YouTube views' },
       { value: '10+', label: 'videos edited' },
-      { value: '3 years', label: 'in the role' },
     ],
     bullets: [
-      'Edited promos and event highlights for Instagram, YouTube, and the company website',
+      'Filmed and edited promos and event highlights for Instagram, YouTube, and the company website',
       'Ran the YouTube channel end to end, from uploads to audience growth',
       'Led website design planning with an external agency, then maintained the backend',
       'Worked with staff and external partners across creative and technical work',
@@ -54,7 +53,6 @@ const roles: Role[] = [
     stats: [
       { value: '5', label: 'videos in this portfolio' },
       { value: '3', label: 'cinematics written and directed' },
-      { value: '20 months', label: 'in the role' },
     ],
     bullets: [
       "Filmed, edited, and starred in Reels, posts, and YouTube videos for one of the university's largest tech societies",
@@ -229,7 +227,7 @@ const roles: Role[] = [
     }
 
     .role__stats {
-      grid-template-columns: 1fr 1fr auto;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .role__videos {
